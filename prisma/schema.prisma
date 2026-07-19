@@ -6,9 +6,10 @@ datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
-  // List `public` first so Migrate uses `public._prisma_migrations` (shared ledger with Scholars OS).
-  // TTG models live only in `ttg` — `scholars` is not listed, so the client cannot reference it.
-  schemas   = ["public", "ttg"]
+  // TTG-only schema list so Prisma Migrate uses `ttg._prisma_migrations`.
+  // Do NOT list `public` here — that shared ledger belongs to Scholars OS and caused
+  // false "missing migration" conflicts when the two apps shared one history table.
+  schemas   = ["ttg"]
 }
 
 // ─── ENUMS ────────────────────────────────────────────────────────────────────
@@ -73,6 +74,33 @@ enum CounselorEscalationAction {
   DISTRICT_REFERRAL
   PATHWAY_PIVOT_INITIATED
   WATCHLIST_ONLY
+
+  @@schema("ttg")
+}
+
+/// Structured concern taxonomy (roster Flags) — mirrors lib/roster/concern-tags.ts
+enum ConcernTagId {
+  advisor_action
+  aims
+  gpa_declining
+  ag_missing
+  ag_dual_flag
+  cores_missing
+  ncaa_pivot
+
+  @@schema("ttg")
+}
+
+/// F12 intervention codes — mirrors lib/calculations/types.ts InterventionCode
+enum InterventionCode {
+  IMMEDIATE_ADVISOR_CONTACT
+  SCHEDULE_ACADEMIC_SUPPORT
+  MONITOR_ENGAGEMENT
+  GPA_RECOVERY_PLAN
+  AIMS_FOLLOW_UP
+  TRANSCRIPT_AUDIT
+  D1_PATHWAY_REVIEW
+  NO_ACTION_REQUIRED
 
   @@schema("ttg")
 }
@@ -580,6 +608,32 @@ model ThresholdAuditLog {
   @@index([threshold_key])
   @@index([changed_at])
   @@map("threshold_audit_logs")
+  @@schema("ttg")
+}
+
+/// Persisted concern-tag catalog (structured concern taxonomy).
+model ConcernTaxonomy {
+  id       ConcernTagId @id
+  label    String
+  priority Int
+  active   Boolean      @default(true)
+
+  @@index([priority])
+  @@map("concern_taxonomy")
+  @@schema("ttg")
+}
+
+/// Persisted F12 intervention-code catalog (structured intervention taxonomy).
+model InterventionTaxonomy {
+  code         InterventionCode @id
+  label        String
+  description  String?
+  priorityBand String
+  sortOrder    Int
+  active       Boolean          @default(true)
+
+  @@index([sortOrder])
+  @@map("intervention_taxonomy")
   @@schema("ttg")
 }
 
