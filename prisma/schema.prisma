@@ -6,9 +6,10 @@ datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
-  // List `public` first so Migrate uses `public._prisma_migrations` (shared ledger with Scholars OS).
-  // TTG models live only in `ttg` — `scholars` is not listed, so the client cannot reference it.
-  schemas   = ["public", "ttg"]
+  // TTG-only schema list so Prisma Migrate uses `ttg._prisma_migrations`.
+  // Do NOT list `public` here — that shared ledger belongs to Scholars OS and caused
+  // false "missing migration" conflicts when the two apps shared one history table.
+  schemas   = ["ttg"]
 }
 
 // ─── ENUMS ────────────────────────────────────────────────────────────────────
