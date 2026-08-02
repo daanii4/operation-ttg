@@ -40,7 +40,7 @@ export default async function StudentProfilePage({ params }: Props) {
     notFound();
   }
 
-  const { student, eligibility, teamRole, sessionUserId } = result;
+  const { student, eligibility, teamRole, sessionUserId, isAdmin } = result;
   const fullName = `${student.firstName} ${student.lastName}`;
 
   return (
@@ -62,6 +62,7 @@ export default async function StudentProfilePage({ params }: Props) {
         eligibility={eligibility}
         teamRole={teamRole}
         sessionUserId={sessionUserId}
+        isAdmin={isAdmin}
       />
     </DashboardShell>
   );

@@ -264,6 +264,16 @@ export default function SchoolClassificationManager({
                     <label className="inline-flex items-center gap-1">
                       <input
                         type="checkbox"
+                        checked={r.countsGeometryForAg}
+                        onChange={(e) =>
+                          toggleFlag(r.id, "countsGeometryForAg", e.target.checked)
+                        }
+                      />
+                      geom A-G
+                    </label>
+                    <label className="inline-flex items-center gap-1">
+                      <input
+                        type="checkbox"
                         checked={r.countsLabForAg}
                         onChange={(e) =>
                           toggleFlag(r.id, "countsLabForAg", e.target.checked)

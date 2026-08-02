@@ -1,6 +1,7 @@
 import Breadcrumb from "@/components/layout/Breadcrumb";
 import { prismaTtg } from "@/lib/prisma";
 import { notFound } from "next/navigation";
+import SchoolAliasEditor from "./SchoolAliasEditor";
 import SchoolClassificationManager from "./SchoolClassificationManager";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,9 @@ export default async function AdminSchoolPage({
           countsLabForAg: c.countsLabForAg,
         }))}
       />
+      <div className="mt-6">
+        <SchoolAliasEditor schoolId={school.id} />
+      </div>
     </>
   );
 }

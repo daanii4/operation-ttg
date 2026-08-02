@@ -99,15 +99,26 @@ export const ROADMAP_CAPABILITIES: RoadmapCapability[] = [
     phaseId: "v0.1",
     label: "D2 — Dynamic course classification",
     detail:
-      "District/HighSchool/CourseClassification schema, paste-and-parse import, classify-courses service, admin UI.",
+      "District/HighSchool/CourseClassification schema, paste-and-parse import, classify-courses service, F5 consumption bridge, admin UI.",
     priority: 40,
     probe: {
       implementation: [
         "lib/calculations/classify-courses.ts",
+        "lib/calculations/resolve-f5-input.ts",
+        "lib/calculations/load-school-catalog.ts",
         "prisma/migrations/20260523000000_d2_course_classification/migration.sql",
         "app/api/admin/schools/[id]/classifications/import/route.ts",
       ],
-      wiring: ["app/admin/schools/[id]/SchoolClassificationManager.tsx"],
+      wiring: [
+        "app/admin/schools/[id]/SchoolClassificationManager.tsx",
+        "lib/f5/recalculate-f5.ts",
+      ],
+      wiringContains: [
+        {
+          path: "lib/f5/recalculate-f5.ts",
+          needle: "resolveF5Input",
+        },
+      ],
     },
     agentQuestions: [
       "Which schools need NCAA HS Portal + UC A-G paste imports first (CEEB codes verified)?",

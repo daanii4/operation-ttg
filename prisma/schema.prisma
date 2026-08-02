@@ -404,6 +404,10 @@ model F5Result {
   unclassifiedCourseIds      Json @default("[]")
   recommendedCoursesNextTerm Json @default("[]")
 
+  /// D2 Consumption Bridge — "catalog" | "stamps". Default stamps matches historical rows.
+  classificationSource String @default("stamps")
+  unmatchedCourseCount Int    @default(0)
+
   createdAt DateTime @default(now())
 
   @@index([studentId])

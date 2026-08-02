@@ -1,6 +1,12 @@
 import type { StudentAthlete, CourseRecord, HighSchool } from "@prisma/client";
 import type { RiskBand } from "@/lib/calculations/f5";
-import { calcNcaa107Status, type F5CourseRecord, type F5SchoolCalendar } from "@/lib/calculations/f5";
+import { calcNcaa107Status, type F5SchoolCalendar } from "@/lib/calculations/f5";
+import { loadSchoolCatalogs } from "@/lib/calculations/load-school-catalog";
+import {
+  mapCourseRecordToF5,
+  resolveF5Input,
+  type ClassificationSource,
+} from "@/lib/calculations/resolve-f5-input";
 import {
   attachOverallRisk,
   computeFrameworkSummary,
@@ -26,7 +32,10 @@ import { getStudentScope } from "@/lib/auth/student-scope";
 
 type DemoResult = ReturnType<typeof computeAllDemoResults>[number];
 
-type CohortResultRow = DemoResult;
+type CohortResultRow = DemoResult & {
+  classificationSource?: ClassificationSource;
+  unmatchedCourseCount?: number;
+};
 
 export interface CohortStudentRow {
   studentId: string;
@@ -45,6 +54,9 @@ export interface CohortStudentRow {
   missingEngMathSci: number;
   provisionalFlag: boolean;
   evidenceTier: string;
+  /** D2 Consumption Bridge — stamps when school has no imported catalog */
+  classificationSource: ClassificationSource;
+  unmatchedCourseCount: number;
   agDualFlagCount: number;
   lockInDate: string | null;
   lockInDateBasis: string | null;
@@ -84,19 +96,6 @@ type DbStudent = StudentAthlete & {
   courses: CourseRecord[];
   highSchool: HighSchool | null;
 };
-
-function mapCourseRecordToF5(course: CourseRecord): F5CourseRecord {
-  return {
-    id: course.id,
-    courseName: course.courseName,
-    gradeLetterNormalized: course.gradeLetterNormalized,
-    termEndDate: course.termEndDate,
-    ncaaD1Category: course.ncaaD1Category,
-    ncaaApproved: course.ncaaApproved,
-    agCategory: course.agCategory,
-    classificationUpdatedAt: course.classificationUpdatedAt,
-  };
-}
 
 function mapHighSchoolToCalendar(highSchool: HighSchool | null): F5SchoolCalendar | null {
   if (!highSchool?.seniorFallTermStart) {
@@ -140,11 +139,22 @@ async function getDbCohortResults(): Promise<CohortResultRow[]> {
     return [];
   }
 
+  const catalogs = await loadSchoolCatalogs(
+    dbStudents.map((student) => student.highSchoolId)
+  );
   const today = new Date();
+
   return dbStudents.map((student: DbStudent) => {
-    const courses = student.courses.map(mapCourseRecordToF5);
+    const catalog =
+      catalogs.get(student.highSchoolId) ??
+      ({
+        highSchoolId: student.highSchoolId,
+        classifications: [],
+        aliasMap: null,
+      } as const);
+    const resolved = resolveF5Input(student.courses, catalog, mapCourseRecordToF5);
     const calendar = mapHighSchoolToCalendar(student.highSchool);
-    const f5 = calcNcaa107Status(
+    const f5Raw = calcNcaa107Status(
       {
         id: student.id,
         targetDivision: student.targetDivision,
@@ -153,10 +163,13 @@ async function getDbCohortResults(): Promise<CohortResultRow[]> {
         highSchoolName: student.highSchoolName ?? student.highSchool?.schoolName ?? "Unknown High School",
         grade: student.grade,
       },
-      courses,
+      resolved.courses,
       calendar,
       today
     );
+    const f5 = resolved.catalogMissing
+      ? { ...f5Raw, provisionalFlag: true, evidenceTier: "Provisional" as const }
+      : f5Raw;
     const seedName = STUDENT_NAMES[student.id];
 
     return {
@@ -168,8 +181,10 @@ async function getDbCohortResults(): Promise<CohortResultRow[]> {
       highSchoolId: student.highSchoolId,
       highSchoolName: student.highSchoolName ?? student.highSchool?.schoolName ?? "Unknown High School",
       targetDivision: student.targetDivision,
-      courses,
+      courses: resolved.courses,
       f5,
+      classificationSource: resolved.source,
+      unmatchedCourseCount: resolved.unmatchedCourseNames.length,
     };
   });
 }
@@ -237,6 +252,8 @@ function buildResponseFromResults(allResults: CohortResultRow[], computedAt: Dat
       missingEngMathSci: result.f5.missingEngMathSci,
       provisionalFlag: result.f5.provisionalFlag,
       evidenceTier: result.f5.evidenceTier,
+      classificationSource: result.classificationSource ?? "stamps",
+      unmatchedCourseCount: result.unmatchedCourseCount ?? 0,
       agDualFlagCount: result.f5.agFailureDualFlags.length,
       lockInDate: result.f5.lockInDate?.toISOString().split("T")[0] ?? null,
       lockInDateBasis: result.f5.lockInDateBasis,

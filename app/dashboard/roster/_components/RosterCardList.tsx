@@ -50,8 +50,16 @@ export function RosterCardList({ rows }: RosterCardListProps) {
               style={{ minHeight: 48, borderLeftColor: color }}
             >
               <div className="flex items-start justify-between gap-3">
-                <span className="font-serif text-[15px] font-semibold leading-tight text-text-primary">
-                  {row.fullName}
+                <span className="flex min-w-0 items-center gap-1.5 font-serif text-[15px] font-semibold leading-tight text-text-primary">
+                  <span className="truncate">{row.fullName}</span>
+                  {row.catalogMissing ? (
+                    <span
+                      title="No school catalog — figures are stamp-backed and provisional"
+                      className="shrink-0 rounded-sm border border-band-support-border bg-band-support-fill px-1 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wide text-band-support"
+                    >
+                      stamps
+                    </span>
+                  ) : null}
                 </span>
                 <BandBadge band={row.band} />
               </div>

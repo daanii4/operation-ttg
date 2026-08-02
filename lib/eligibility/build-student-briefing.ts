@@ -25,6 +25,12 @@ import {
   type F5SchoolCalendar,
   type F5StudentInput,
 } from "@/lib/calculations/f5";
+import { loadSchoolCatalog } from "@/lib/calculations/load-school-catalog";
+import {
+  mapCourseRecordToF5,
+  resolveF5Input,
+  type ClassificationSource,
+} from "@/lib/calculations/resolve-f5-input";
 import { calcGpaTrajectory } from "@/lib/calculations/f9";
 import { calcAimsRiskSignal } from "@/lib/calculations/f10";
 import { calcEngagementMetrics } from "@/lib/calculations/f11";
@@ -55,6 +61,10 @@ export interface StudentBriefingRecord {
   bundle: EligibilityBundle;
   f5: F5Result;
   f5Courses: F5CourseRecord[];
+  /** D2 Consumption Bridge provenance */
+  classificationSource: ClassificationSource;
+  unmatchedCourseNames: string[];
+  unmatchedCourseCount: number;
   f8: F8Result;
   f9: F9Result;
   f10: F10Result;
@@ -135,20 +145,10 @@ type BriefingSource = {
   calendar: F5SchoolCalendar | null;
   calendarYear: string;
   names: { firstName: string; lastName: string; sport: string };
+  classificationSource: ClassificationSource;
+  unmatchedCourseNames: string[];
+  catalogMissing: boolean;
 };
-
-function mapCourseRecordToF5(course: CourseRecord): F5CourseRecord {
-  return {
-    id: course.id,
-    courseName: course.courseName,
-    gradeLetterNormalized: course.gradeLetterNormalized,
-    termEndDate: course.termEndDate,
-    ncaaD1Category: course.ncaaD1Category,
-    ncaaApproved: course.ncaaApproved,
-    agCategory: course.agCategory,
-    classificationUpdatedAt: course.classificationUpdatedAt,
-  };
-}
 
 function mapHighSchoolToCalendar(highSchool: HighSchool | null): F5SchoolCalendar | null {
   if (!highSchool?.seniorFallTermStart) {
@@ -168,9 +168,23 @@ async function resolveBriefingSource(studentId: string): Promise<BriefingSource 
   const demo = ALL_DEMO_STUDENTS.find((d) => d.student.id === studentId);
   if (demo) {
     const names = STUDENT_NAMES[studentId];
+    const catalog = await loadSchoolCatalog(demo.student.highSchoolId).catch(() => ({
+      highSchoolId: demo.student.highSchoolId,
+      classifications: [],
+      aliasMap: null,
+    }));
+    const stampCourses = demo.courses.map((course) => ({
+      ...course,
+      // demo courses are already F5-shaped; treat as stamp-capable rows
+      ncaaD1Category: course.ncaaD1Category,
+      ncaaApproved: course.ncaaApproved,
+      agCategory: course.agCategory,
+      classificationUpdatedAt: course.classificationUpdatedAt,
+    }));
+    const resolved = resolveF5Input(stampCourses, catalog, mapCourseRecordToF5);
     return {
       student: demo.student,
-      courses: demo.courses,
+      courses: resolved.courses,
       calendar: demo.calendar,
       calendarYear: demo.calendarYear,
       names: {
@@ -178,6 +192,9 @@ async function resolveBriefingSource(studentId: string): Promise<BriefingSource 
         lastName: names?.lastName ?? "",
         sport: names?.sport ?? "Unknown",
       },
+      classificationSource: resolved.source,
+      unmatchedCourseNames: resolved.unmatchedCourseNames,
+      catalogMissing: resolved.catalogMissing,
     };
   }
 
@@ -197,6 +214,8 @@ async function resolveBriefingSource(studentId: string): Promise<BriefingSource 
 
   const student = dbStudent as DbStudent;
   const seedName = STUDENT_NAMES[studentId];
+  const catalog = await loadSchoolCatalog(student.highSchoolId);
+  const resolved = resolveF5Input(student.courses, catalog, mapCourseRecordToF5);
 
   return {
     student: {
@@ -207,7 +226,7 @@ async function resolveBriefingSource(studentId: string): Promise<BriefingSource 
       highSchoolName: student.highSchoolName ?? student.highSchool?.schoolName ?? "Unknown High School",
       grade: student.grade,
     },
-    courses: student.courses.map(mapCourseRecordToF5),
+    courses: resolved.courses,
     calendar: mapHighSchoolToCalendar(student.highSchool) ?? MUSD_CALENDAR,
     calendarYear: "2026",
     names: {
@@ -215,6 +234,9 @@ async function resolveBriefingSource(studentId: string): Promise<BriefingSource 
       lastName: student.lastName,
       sport: seedName?.sport ?? "Unknown",
     },
+    classificationSource: resolved.source,
+    unmatchedCourseNames: resolved.unmatchedCourseNames,
+    catalogMissing: resolved.catalogMissing,
   };
 }
 
@@ -226,13 +248,25 @@ export async function buildStudentBriefing(
   const source = await resolveBriefingSource(studentId);
   if (!source) return { found: false };
 
-  const { student, courses, calendar, calendarYear, names } = source;
+  const {
+    student,
+    courses,
+    calendar,
+    calendarYear,
+    names,
+    classificationSource,
+    unmatchedCourseNames,
+    catalogMissing,
+  } = source;
   const fullName = `${names.firstName} ${names.lastName}`.trim();
   const studentInput = f5StudentToStudentInput(student);
   const classifiedCourses = f5CoursesToClassified(courses, `${calendarYear}-26`);
   const bundle = computeEligibilityBundle(studentInput, classifiedCourses);
 
-  const f5 = calcNcaa107Status(student, courses, calendar, DEMO_TODAY);
+  const f5Raw = calcNcaa107Status(student, courses, calendar, DEMO_TODAY);
+  const f5 = catalogMissing
+    ? { ...f5Raw, provisionalFlag: true, evidenceTier: "Provisional" as const }
+    : f5Raw;
   const f8 = await calcEligibilitySummary(
     studentId,
     {
@@ -416,6 +450,9 @@ export async function buildStudentBriefing(
       bundle,
       f5,
       f5Courses: courses,
+      classificationSource,
+      unmatchedCourseNames,
+      unmatchedCourseCount: unmatchedCourseNames.length,
       f8,
       f9,
       f10,

@@ -41,6 +41,7 @@ function demoProfileStudent(studentId: string): ProfileStudent | null {
     lastName: names?.lastName ?? "",
     grade: demo.student.grade,
     targetDivision: demo.student.targetDivision,
+    highSchoolId: demo.student.highSchoolId,
     highSchoolName: demo.student.highSchoolName,
     districtName: "Manteca USD",
     sport: names?.sport ?? "Unknown",
@@ -70,6 +71,7 @@ function serializeStudent(
     lastName: row.lastName,
     grade: row.grade,
     targetDivision: row.targetDivision,
+    highSchoolId: row.highSchoolId,
     highSchoolName: row.highSchoolName,
     districtName: row.highSchool?.district?.districtName ?? null,
     sport,
@@ -116,6 +118,7 @@ export type LoadStudentProfileResult =
       eligibility: ProfileEligibilityPayload | null;
       teamRole: AdvisorRole;
       sessionUserId: string;
+      isAdmin: boolean;
     };
 
 export async function loadStudentProfile(
@@ -150,6 +153,9 @@ export async function loadStudentProfile(
         ml: record.ml,
         computedAt: record.computedAt,
         observations: record.observations,
+        classificationSource: record.classificationSource,
+        unmatchedCourseNames: record.unmatchedCourseNames,
+        unmatchedCourseCount: record.unmatchedCourseCount,
         meta,
       };
     }
@@ -163,5 +169,6 @@ export async function loadStudentProfile(
     eligibility,
     teamRole: profile.teamRole,
     sessionUserId: session.userId,
+    isAdmin: session.role === "ADMIN",
   };
 }

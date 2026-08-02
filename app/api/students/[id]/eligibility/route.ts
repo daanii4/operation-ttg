@@ -63,6 +63,9 @@ export async function GET(
       ml: record.ml,
       computedAt: record.computedAt,
       observations: record.observations,
+      classificationSource: record.classificationSource,
+      unmatchedCourseNames: record.unmatchedCourseNames,
+      unmatchedCourseCount: record.unmatchedCourseCount,
     });
   } catch (err) {
     console.error(err);
