@@ -1,28 +1,11 @@
-import { calcNcaa107Status, type F5CourseRecord, type F5SchoolCalendar } from "@/lib/calculations/f5";
+import { calcNcaa107Status, type F5SchoolCalendar } from "@/lib/calculations/f5";
+import { loadSchoolCatalog } from "@/lib/calculations/load-school-catalog";
+import {
+  mapCourseRecordToF5,
+  resolveF5Input,
+} from "@/lib/calculations/resolve-f5-input";
 import { prismaTtg } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
-
-function mapCourseRecordToF5(course: {
-  id: string;
-  courseName: string;
-  gradeLetterNormalized: string;
-  termEndDate: Date;
-  ncaaD1Category: string | null;
-  ncaaApproved: boolean;
-  agCategory: string | null;
-  classificationUpdatedAt: Date | null;
-}): F5CourseRecord {
-  return {
-    id: course.id,
-    courseName: course.courseName,
-    gradeLetterNormalized: course.gradeLetterNormalized,
-    termEndDate: course.termEndDate,
-    ncaaD1Category: course.ncaaD1Category,
-    ncaaApproved: course.ncaaApproved,
-    agCategory: course.agCategory,
-    classificationUpdatedAt: course.classificationUpdatedAt,
-  };
-}
 
 function mapCalendarFromHighSchool(highSchool: {
   seniorFallTermStart: Date | null;
@@ -65,6 +48,9 @@ export async function recalculateF5(studentId: string): Promise<void> {
     return;
   }
 
+  const catalog = await loadSchoolCatalog(student.highSchoolId);
+  const resolved = resolveF5Input(student.courses, catalog, mapCourseRecordToF5);
+
   const result = calcNcaa107Status(
     {
       id: student.id,
@@ -74,32 +60,38 @@ export async function recalculateF5(studentId: string): Promise<void> {
       highSchoolName: student.highSchoolName,
       grade: student.grade,
     },
-    student.courses.map(mapCourseRecordToF5),
+    resolved.courses,
     mapCalendarFromHighSchool(student.highSchool),
     new Date()
   );
 
+  const persisted = resolved.catalogMissing
+    ? { ...result, provisionalFlag: true, evidenceTier: "Provisional" as const }
+    : result;
+
   await prismaTtg.f5Result.create({
     data: {
       studentId: student.id,
-      computedAt: result.computedAt,
-      applicable: result.applicable,
-      notApplicableReason: result.notApplicableReason ?? null,
-      lockInDate: result.lockInDate,
-      lockInDateBasis: result.lockInDateBasis,
-      provisionalFlag: result.provisionalFlag,
-      daysToLock: result.daysToLock,
-      pastLock: result.pastLock,
-      completedTotal: result.completedTotal,
-      completedEngMathSci: result.completedEngMathSci,
-      missingTotal: result.missingTotal,
-      missingEngMathSci: result.missingEngMathSci,
-      riskBand: result.riskBand,
-      evidenceTier: result.evidenceTier,
-      agFailureDualFlags: result.agFailureDualFlags as unknown as Prisma.InputJsonValue,
-      unclassifiedCourseIds: result.unclassifiedCourses.map((course) => course.id),
+      computedAt: persisted.computedAt,
+      applicable: persisted.applicable,
+      notApplicableReason: persisted.notApplicableReason ?? null,
+      lockInDate: persisted.lockInDate,
+      lockInDateBasis: persisted.lockInDateBasis,
+      provisionalFlag: persisted.provisionalFlag,
+      daysToLock: persisted.daysToLock,
+      pastLock: persisted.pastLock,
+      completedTotal: persisted.completedTotal,
+      completedEngMathSci: persisted.completedEngMathSci,
+      missingTotal: persisted.missingTotal,
+      missingEngMathSci: persisted.missingEngMathSci,
+      riskBand: persisted.riskBand,
+      evidenceTier: persisted.evidenceTier,
+      agFailureDualFlags: persisted.agFailureDualFlags as unknown as Prisma.InputJsonValue,
+      unclassifiedCourseIds: persisted.unclassifiedCourses.map((course) => course.id),
       recommendedCoursesNextTerm:
-        result.recommendedCoursesNextTerm as unknown as Prisma.InputJsonValue,
+        persisted.recommendedCoursesNextTerm as unknown as Prisma.InputJsonValue,
+      classificationSource: resolved.source,
+      unmatchedCourseCount: resolved.unmatchedCourseNames.length,
     },
   });
 }

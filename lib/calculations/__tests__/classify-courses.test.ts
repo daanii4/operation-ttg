@@ -8,6 +8,7 @@ describe("classifyCourses", () => {
       ncaaApproved: true,
       agCategory: "c",
       lastVerifiedDate: new Date("2026-01-01"),
+      academicYear: "2025-26",
     },
   ];
 

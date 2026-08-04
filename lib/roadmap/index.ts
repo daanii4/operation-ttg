@@ -1,5 +1,6 @@
 export { ROADMAP_CAPABILITIES } from "./capabilities";
 export {
+  computeProductRoadmapSnapshotFromProbes,
   getNextRoadmapFocus,
   getProductRoadmapSnapshot,
   toRoadmapVersionCards,

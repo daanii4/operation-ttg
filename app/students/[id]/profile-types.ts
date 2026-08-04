@@ -23,6 +23,7 @@ export type ProfileStudent = {
   lastName: string;
   grade: number;
   targetDivision: string;
+  highSchoolId: string;
   highSchoolName: string;
   districtName: string | null;
   sport: string;
@@ -37,6 +38,9 @@ export type ProfileEligibilityPayload = BriefingPayload & {
   f4?: F4Result;
   f6?: F6Result;
   f7?: F7Result;
+  classificationSource?: "catalog" | "stamps";
+  unmatchedCourseNames?: string[];
+  unmatchedCourseCount?: number;
 };
 
 export type ProfileTab = "overview" | "eligibility" | "trajectory" | "transcript";

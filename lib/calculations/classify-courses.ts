@@ -19,6 +19,7 @@ export interface ClassificationRow {
   ncaaApproved: boolean;
   agCategory: string | null;
   lastVerifiedDate: Date;
+  academicYear: string;
 }
 
 /**

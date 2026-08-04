@@ -9,6 +9,7 @@ import { ActionWindowPill, BandBadge, Button, type Band } from "@/components/ui/
 import { ExportPDFButton } from "@/app/dashboard/briefings/_components/ExportPDFButton";
 import { hasPermission } from "@/lib/auth/ttg-permissions";
 import { mlRiskTierLabel } from "@/lib/calculations/display-labels";
+import { CatalogProvenancePanels } from "./_components/CatalogProvenancePanels";
 import { ProfileOverviewTab } from "./_components/ProfileOverviewTab";
 import { ProfileEligibilityTab } from "./_components/ProfileEligibilityTab";
 import { ProfileTrajectoryTab } from "./_components/ProfileTrajectoryTab";
@@ -37,6 +38,7 @@ export interface StudentProfileClientProps {
   eligibility: ProfileEligibilityPayload | null;
   teamRole: AdvisorRole;
   sessionUserId: string;
+  isAdmin: boolean;
 }
 
 export default function StudentProfileClient({
@@ -44,6 +46,7 @@ export default function StudentProfileClient({
   eligibility: initialEligibility,
   teamRole,
   sessionUserId,
+  isAdmin,
 }: StudentProfileClientProps) {
   const router = useRouter();
   const [tab, setTab] = React.useState<ProfileTab>("overview");
@@ -93,6 +96,13 @@ export default function StudentProfileClient({
           filenameHint={`${student.lastName}-${student.firstName}`}
         />
       </div>
+
+      <CatalogProvenancePanels
+        schoolName={student.highSchoolName}
+        highSchoolId={student.highSchoolId}
+        eligibility={eligibility}
+        isAdmin={isAdmin}
+      />
 
       {/* Mobile compact student strip */}
       <div className="flex items-center gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface-card)] p-3 md:hidden">

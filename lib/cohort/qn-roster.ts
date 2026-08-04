@@ -29,6 +29,8 @@ export type QnRosterRow = {
   riskBand: RiskBand;
   daysToLock: number | null;
   provisionalFlag: boolean;
+  /** True when latest F5 figures are stamp-backed (no school catalog). */
+  catalogMissing: boolean;
   completedTotal: number;
   completedEngMathSci: number;
   missingTotal: number;
@@ -68,6 +70,7 @@ export function toQnRosterRow(row: CohortStudentRow): QnRosterRow {
     riskBand,
     daysToLock,
     provisionalFlag: row.provisionalFlag,
+    catalogMissing: row.classificationSource === "stamps",
     completedTotal: row.completedTotal,
     completedEngMathSci: row.completedEngMathSci,
     missingTotal: row.missingTotal,

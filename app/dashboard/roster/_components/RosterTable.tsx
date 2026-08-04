@@ -186,13 +186,23 @@ function RosterRow({
       }}
     >
       <div className="min-w-0">
-        <Link
-          href={`/students/${row.studentId}`}
-          onClick={(e) => e.stopPropagation()}
-          className="block truncate font-serif text-[13px] font-semibold leading-5 text-text-primary hover:underline"
-        >
-          {row.fullName}
-        </Link>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Link
+            href={`/students/${row.studentId}`}
+            onClick={(e) => e.stopPropagation()}
+            className="block truncate font-serif text-[13px] font-semibold leading-5 text-text-primary hover:underline"
+          >
+            {row.fullName}
+          </Link>
+          {row.catalogMissing ? (
+            <span
+              title="No school catalog — figures are stamp-backed and provisional"
+              className="shrink-0 rounded-sm border border-band-support-border bg-band-support-fill px-1 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wide text-band-support"
+            >
+              stamps
+            </span>
+          ) : null}
+        </div>
         <p className="mt-0.5 truncate font-sans text-[12px] text-text-secondary">
           Grade {row.grade} · {division}
         </p>

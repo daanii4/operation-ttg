@@ -1,0 +1,278 @@
+{
+  "generatedAt": "2026-08-04T07:35:51.725Z",
+  "phases": [
+    {
+      "id": "v0.1",
+      "version": "v0.1",
+      "period": "May 2026",
+      "status": "LIVE",
+      "statusBand": "green",
+      "headline": "Foundation — F5 + D2 + advisor transparency",
+      "description": "NCAA D1 10/7 calculator with full derivation trace, cohort dashboard, student profile transparency, NCAA checklist persistence, and the dynamic course classification layer for Manteca + Tracy USD — including the F5 consumption bridge so catalog imports drive live figures.",
+      "items": [
+        {
+          "id": "f5-10-7",
+          "label": "F5 — NCAA D1 10/7 lock-in (Bylaw 14.3)",
+          "detail": "Deterministic risk bands, AD-1 calendar anchor, AD-3 dual-flag, derivation trace on every field.",
+          "status": "live"
+        },
+        {
+          "id": "cohort-dashboard",
+          "label": "Cohort dashboard + roster",
+          "detail": "Holistic KPI grid, approaching deadlines, NCAA readiness, student roster.",
+          "status": "live"
+        },
+        {
+          "id": "cohort-band-chart",
+          "label": "Band distribution chart",
+          "detail": "Lock-window histogram by risk band on the Overview tab, mounted above the deadlines panel.",
+          "status": "live"
+        },
+        {
+          "id": "ncaa-checklist",
+          "label": "NCAA Eligibility Center checklist",
+          "detail": "Five-item checklist with SHA-256 chained audit trail; persisted via Prisma.",
+          "status": "live"
+        },
+        {
+          "id": "d2-classification",
+          "label": "D2 — Dynamic course classification",
+          "detail": "District/HighSchool/CourseClassification schema, paste-and-parse import, classify-courses join, F5 consumption bridge (catalog-first + school-level stamp fallback), admin UI, alias editor.",
+          "status": "live"
+        },
+        {
+          "id": "d2-first-catalog-import",
+          "label": "First live catalog import — begin testing",
+          "detail": "BEGIN TESTING when: (1) D2 Consumption Bridge is merged to main, (2) `npx prisma migrate deploy` has applied F5 provenance columns on the ttg schema, (3) paste NCAA HS Portal + UC A-G lists for the first Manteca school. Pass criteria: student F5Result.classificationSource=catalog, stamp banner cleared, unmatched courses list actionable via alias editor, completedTotal moves when a catalog category changes.",
+          "status": "planned"
+        },
+        {
+          "id": "district-seeds",
+          "label": "Manteca + Tracy district seeds",
+          "detail": "District and high-school registry via `npm run seed:districts`.",
+          "status": "live"
+        }
+      ],
+      "blockers": [
+        "BEGIN TESTING after Consumption Bridge merges and `prisma migrate deploy` applies F5 provenance columns — then paste the first Manteca school catalogs"
+      ],
+      "sources": [
+        {
+          "label": "NCAA Bylaw 14.3",
+          "url": "https://ncaa.egain.cloud/kb/EligibilityHelp/content/KB-2234/"
+        },
+        {
+          "label": "NCAA IE Brochure 2025-26",
+          "url": "http://fs.ncaa.org/Docs/eligibility_center/Student_Resources/IE_Brochure.pdf"
+        }
+      ],
+      "liveCount": 6,
+      "partialCount": 0,
+      "plannedCount": 1
+    },
+    {
+      "id": "v0.2",
+      "version": "v0.2",
+      "period": "July 2026",
+      "status": "IN_BUILD",
+      "statusBand": "yellow",
+      "headline": "Full eligibility surface + production data path",
+      "description": "F1–F7 on the student profile, eligibility API, advisor auth, live database reads, manual course entry, then OCR. Demo cohort remains until auth and DB migration flip.",
+      "items": [
+        {
+          "id": "f1-f7-calcs",
+          "label": "F1–F4 + F6–F7 eligibility calculations",
+          "detail": "California A-G, NCAA D1/D2 completion and GPA — unit tested, demo-data driven.",
+          "status": "live"
+        },
+        {
+          "id": "eligibility-api",
+          "label": "Student eligibility API",
+          "detail": "GET /api/students/[id]/eligibility — demo cohort only, no auth.",
+          "status": "live"
+        },
+        {
+          "id": "eligibility-panels",
+          "label": "A-G + NCAA eligibility profile panels",
+          "detail": "AgCompletionPanel and NcaaEligibilityPanel on student profile.",
+          "status": "live"
+        },
+        {
+          "id": "auth-supabase",
+          "label": "Advisor auth (Supabase)",
+          "detail": "Email/password sign-in via Supabase Auth; middleware protects dashboard, students, and APIs.",
+          "status": "live"
+        },
+        {
+          "id": "db-cohort-reads",
+          "label": "Live Prisma cohort + student reads",
+          "detail": "Cohort and profiles still use `computeAllDemoResults()` — F5Result table unused.",
+          "status": "planned"
+        },
+        {
+          "id": "manual-transcript-entry",
+          "label": "Manual transcript / course entry UI",
+          "detail": "Courses today only exist in demo seed — no CRUD for advisors.",
+          "status": "planned"
+        },
+        {
+          "id": "ocr-transcripts",
+          "label": "OCR transcript ingestion",
+          "detail": "PDF upload → structured CourseRecord rows (after manual entry path exists).",
+          "status": "planned"
+        }
+      ],
+      "blockers": [
+        "First live Manteca catalog import must pass advisor sign-off before Tracy USD pastes",
+        "CEEB codes for Tracy USD schools must be verified before classification imports",
+        "Auth required before real student PII enters the system",
+        "Agent 6 ToS review required before automated portal scraping is enabled"
+      ],
+      "sources": [
+        {
+          "label": "UC A-G Requirements",
+          "url": "https://admission.universityofcalifornia.edu/admission-requirements/first-year-requirements/subject-requirement-a-g.html"
+        },
+        {
+          "label": "CDE A-G Courses",
+          "url": "https://www.cde.ca.gov/ci/gs/hs/hsgrtable.asp"
+        },
+        {
+          "label": "NCAA IE Brochure 2025-26",
+          "url": "http://fs.ncaa.org/Docs/eligibility_center/Student_Resources/IE_Brochure.pdf"
+        }
+      ],
+      "liveCount": 4,
+      "partialCount": 0,
+      "plannedCount": 3
+    },
+    {
+      "id": "v1.0",
+      "version": "v1.0",
+      "period": "Q3 2026",
+      "status": "IN_BUILD",
+      "statusBand": "yellow",
+      "headline": "Intelligence layer — composite risk + psychometrics",
+      "description": "F8–F12 compose eligibility, trajectory, AIMS psychometrics, and engagement into a master briefing. Multi-agent architecture and mandatory ABROCA bias audit before predictive features.",
+      "items": [
+        {
+          "id": "f8-composite",
+          "label": "F8 — Composite eligibility summary",
+          "detail": "Compose F1–F7; replace seed-only holistic rollup.",
+          "status": "live"
+        },
+        {
+          "id": "f9-trajectory",
+          "label": "F9 — GPA trajectory (63d + 30d regression)",
+          "detail": "Requires historical term GPA series in DB.",
+          "status": "live"
+        },
+        {
+          "id": "f10-aims",
+          "label": "F10 — AIMS psychometric layer",
+          "detail": "Within-subject thresholds; survey ingestion not built.",
+          "status": "planned"
+        },
+        {
+          "id": "f11-engagement",
+          "label": "F11 — Advisor engagement metrics",
+          "detail": "Session frequency and contact recency — no telemetry pipeline.",
+          "status": "live"
+        },
+        {
+          "id": "f12-briefing",
+          "label": "F12 — Master briefing",
+          "detail": "weeks_to_critical_action across F8–F11; approaching-deadlines is a partial precursor.",
+          "status": "live"
+        },
+        {
+          "id": "bias-audit",
+          "label": "Bias audit (ABROCA + intersectional slicing)",
+          "detail": "Gate before any predictive feature ships.",
+          "status": "planned"
+        },
+        {
+          "id": "multi-agent",
+          "label": "Multi-agent architecture (F8–F12 domains)",
+          "detail": "Eligibility, Trajectory, Psychometric, Engagement agents → F12 composer.",
+          "status": "planned"
+        }
+      ],
+      "blockers": [
+        "AIMS administration protocol with De'mar before F10 processes real assessments",
+        "D3 deliverable (SD-based thresholds) required before F10 config ships",
+        "Minimum real-student N required before ABROCA audit is meaningful"
+      ],
+      "sources": [
+        {
+          "label": "AIMS — Brewer, Van Raalte & Linder (1993)",
+          "url": "https://doi.org/10.1177/002188639302900102"
+        },
+        {
+          "label": "Athletic Identity in Youth (PMC8305814)",
+          "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8305814/"
+        }
+      ],
+      "liveCount": 4,
+      "partialCount": 0,
+      "plannedCount": 3
+    },
+    {
+      "id": "v2.0",
+      "version": "v2.0",
+      "period": "Q1 2027",
+      "status": "HORIZON",
+      "statusBand": "locked",
+      "headline": "Scale — multi-district predictive intelligence",
+      "description": "ML risk scores, incentive system (separate data layer), automated classification refresh, and cross-district model transfer with per-district ABROCA gates.",
+      "items": [
+        {
+          "id": "predictive-ml",
+          "label": "Predictive ML layer",
+          "detail": "Ensemble models for dropout / A-G failure — requires v1.0 bias audit.",
+          "status": "planned"
+        },
+        {
+          "id": "incentive-system",
+          "label": "Incentive system (separate data layer)",
+          "detail": "Token economy — never blended with F11 engagement per data-integrity protocol.",
+          "status": "planned"
+        },
+        {
+          "id": "automated-ingestion",
+          "label": "Automated NCAA / A-G portal ingestion",
+          "detail": "Playwright scaffold; gated on Agent 6 ToS and `D2_AUTOMATED_INGESTION_ENABLED`.",
+          "status": "planned"
+        }
+      ],
+      "blockers": [
+        "v1.0 bias audit must pass before any ML scores surface in advisor UI",
+        "Agent 6 ToS clearance for automated NCAA / A-G ingestion"
+      ],
+      "sources": [],
+      "liveCount": 0,
+      "partialCount": 0,
+      "plannedCount": 3
+    }
+  ],
+  "next": {
+    "capabilityId": "d2-first-catalog-import",
+    "label": "First live catalog import — begin testing",
+    "detail": "BEGIN TESTING when: (1) D2 Consumption Bridge is merged to main, (2) `npx prisma migrate deploy` has applied F5 provenance columns on the ttg schema, (3) paste NCAA HS Portal + UC A-G lists for the first Manteca school. Pass criteria: student F5Result.classificationSource=catalog, stamp banner cleared, unmatched courses list actionable via alias editor, completedTotal moves when a catalog category changes.",
+    "status": "planned",
+    "phaseId": "v0.1",
+    "phaseVersion": "v0.1",
+    "phaseStatus": "LIVE",
+    "priority": 41,
+    "blockers": [
+      "BEGIN TESTING after Consumption Bridge merges and `prisma migrate deploy` applies F5 provenance columns — then paste the first Manteca school catalogs"
+    ],
+    "agentQuestions": [
+      "Confirm Manteca High (CEEB 051900) is the first school for the live paste test?",
+      "Who signs off that catalog-backed F5 figures match advisor expectations before Tracy imports?",
+      "Has `prisma migrate deploy` been run on the shared Supabase ttg schema for this environment?"
+    ],
+    "promptForUser": "First live catalog import — begin testing is the next planned capability on the product roadmap. To proceed, I need: Confirm Manteca High (CEEB 051900) is the first school for the live paste test? Who signs off that catalog-backed F5 figures match advisor expectations before Tracy imports? Has `prisma migrate deploy` been run on the shared Supabase ttg schema for this environment?"
+  },
+  "summary": "Next: First live catalog import — begin testing (v0.1, planned). v0.2 also in build (4 live, 0 partial, 3 planned)."
+}

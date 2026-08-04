@@ -11,6 +11,7 @@ import type {
   RoadmapPhaseStatus,
   RoadmapSource,
 } from "./types";
+import generatedSnapshot from "./generated-snapshot.json";
 
 type PhaseDefinition = {
   id: RoadmapPhaseId;
@@ -29,8 +30,10 @@ const PHASE_DEFINITIONS: PhaseDefinition[] = [
     period: "May 2026",
     headline: "Foundation — F5 + D2 + advisor transparency",
     description:
-      "NCAA D1 10/7 calculator with full derivation trace, cohort dashboard, student profile transparency, NCAA checklist persistence, and the dynamic course classification layer for Manteca + Tracy USD.",
-    blockers: [],
+      "NCAA D1 10/7 calculator with full derivation trace, cohort dashboard, student profile transparency, NCAA checklist persistence, and the dynamic course classification layer for Manteca + Tracy USD — including the F5 consumption bridge so catalog imports drive live figures.",
+    blockers: [
+      "BEGIN TESTING after Consumption Bridge merges and `prisma migrate deploy` applies F5 provenance columns — then paste the first Manteca school catalogs",
+    ],
     sources: [
       {
         label: "NCAA Bylaw 14.3",
@@ -50,6 +53,7 @@ const PHASE_DEFINITIONS: PhaseDefinition[] = [
     description:
       "F1–F7 on the student profile, eligibility API, advisor auth, live database reads, manual course entry, then OCR. Demo cohort remains until auth and DB migration flip.",
     blockers: [
+      "First live Manteca catalog import must pass advisor sign-off before Tracy USD pastes",
       "CEEB codes for Tracy USD schools must be verified before classification imports",
       "Auth required before real student PII enters the system",
       "Agent 6 ToS review required before automated portal scraping is enabled",
@@ -179,8 +183,11 @@ function buildPromptForUser(cap: RoadmapCapability, status: RoadmapItemStatus): 
   return `${cap.label} ${verb} on the product roadmap.${questions}`;
 }
 
-/** Full roadmap snapshot for UI and agents (recomputed on each call). */
-export function getProductRoadmapSnapshot(): ProductRoadmapSnapshot {
+/**
+ * Live probe-based snapshot. Prefer {@link getProductRoadmapSnapshot} in app code —
+ * that reads the build-time JSON on Vercel so serverless NFT omissions cannot zero out progress.
+ */
+export function computeProductRoadmapSnapshotFromProbes(): ProductRoadmapSnapshot {
   const resolvedCaps = ROADMAP_CAPABILITIES.map((cap) => ({
     cap,
     status: resolveCapabilityStatus(cap),
@@ -208,7 +215,11 @@ export function getProductRoadmapSnapshot(): ProductRoadmapSnapshot {
           ? def.blockers
           : status === "PLANNED" || status === "HORIZON"
             ? def.blockers
-            : [];
+            : // Keep phase blockers visible while any planned/partial work remains
+              // (e.g. v0.1 still LIVE but first catalog import testing is outstanding).
+              plannedCount + partialCount > 0
+              ? def.blockers
+              : [];
 
     return {
       id: def.id,
@@ -230,9 +241,14 @@ export function getProductRoadmapSnapshot(): ProductRoadmapSnapshot {
   const next = getNextRoadmapFocusFromResolved(resolvedCaps, phases);
 
   const inBuild = phases.find((p) => p.status === "IN_BUILD");
-  const summary = inBuild
-    ? `Current focus: ${inBuild.version} (${inBuild.liveCount} live, ${inBuild.partialCount} partial, ${inBuild.plannedCount} planned).`
-    : `Latest live phase: ${phases.filter((p) => p.status === "LIVE").pop()?.version ?? "none"}.`;
+  const summary = next
+    ? `Next: ${next.label} (${next.phaseVersion}, ${next.status}).` +
+      (inBuild
+        ? ` ${inBuild.version} also in build (${inBuild.liveCount} live, ${inBuild.partialCount} partial, ${inBuild.plannedCount} planned).`
+        : "")
+    : inBuild
+      ? `Current focus: ${inBuild.version} (${inBuild.liveCount} live, ${inBuild.partialCount} partial, ${inBuild.plannedCount} planned).`
+      : `Latest live phase: ${phases.filter((p) => p.status === "LIVE").pop()?.version ?? "none"}.`;
 
   return {
     generatedAt: new Date().toISOString(),
@@ -240,6 +256,25 @@ export function getProductRoadmapSnapshot(): ProductRoadmapSnapshot {
     next,
     summary,
   };
+}
+
+function readGeneratedSnapshot(): ProductRoadmapSnapshot | null {
+  const generated = generatedSnapshot as ProductRoadmapSnapshot;
+  if (!generated?.phases?.length) return null;
+  return generated;
+}
+
+/**
+ * Full roadmap snapshot for UI and agents.
+ * Production prefers the build-time snapshot so Vercel serverless cannot report 0/N live
+ * when probe target files were omitted from the function bundle.
+ */
+export function getProductRoadmapSnapshot(): ProductRoadmapSnapshot {
+  if (process.env.NODE_ENV === "production") {
+    const generated = readGeneratedSnapshot();
+    if (generated) return generated;
+  }
+  return computeProductRoadmapSnapshotFromProbes();
 }
 
 function getNextRoadmapFocusFromResolved(

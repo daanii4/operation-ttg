@@ -70,14 +70,12 @@ export const ROADMAP_CAPABILITIES: RoadmapCapability[] = [
       implementation: ["components/ttg/DistributionChart.tsx"],
       wiringContains: [
         {
-          path: "app/dashboard/OverviewClient.tsx",
+          path: "components/overview/OverviewScreen.tsx",
           needle: "DistributionChart",
         },
       ],
     },
-    agentQuestions: [
-      "Should the distribution chart sit above or below the roster on the cohort dashboard?",
-    ],
+    agentQuestions: [],
   },
   {
     id: "ncaa-checklist",
@@ -99,19 +97,47 @@ export const ROADMAP_CAPABILITIES: RoadmapCapability[] = [
     phaseId: "v0.1",
     label: "D2 — Dynamic course classification",
     detail:
-      "District/HighSchool/CourseClassification schema, paste-and-parse import, classify-courses service, admin UI.",
+      "District/HighSchool/CourseClassification schema, paste-and-parse import, classify-courses join, F5 consumption bridge (catalog-first + school-level stamp fallback), admin UI, alias editor.",
     priority: 40,
     probe: {
       implementation: [
         "lib/calculations/classify-courses.ts",
+        "lib/calculations/resolve-f5-input.ts",
+        "lib/calculations/load-school-catalog.ts",
         "prisma/migrations/20260523000000_d2_course_classification/migration.sql",
+        "prisma/migrations/20260802053000_f5_classification_provenance/migration.sql",
         "app/api/admin/schools/[id]/classifications/import/route.ts",
       ],
-      wiring: ["app/admin/schools/[id]/SchoolClassificationManager.tsx"],
+      wiring: [
+        "app/admin/schools/[id]/SchoolClassificationManager.tsx",
+        "app/admin/schools/[id]/SchoolAliasEditor.tsx",
+        "lib/f5/recalculate-f5.ts",
+        "app/students/[id]/_components/CatalogProvenancePanels.tsx",
+      ],
+      wiringContains: [
+        {
+          path: "lib/f5/recalculate-f5.ts",
+          needle: "resolveF5Input",
+        },
+      ],
+    },
+    agentQuestions: [],
+  },
+  {
+    id: "d2-first-catalog-import",
+    phaseId: "v0.1",
+    label: "First live catalog import — begin testing",
+    detail:
+      "BEGIN TESTING when: (1) D2 Consumption Bridge is merged to main, (2) `npx prisma migrate deploy` has applied F5 provenance columns on the ttg schema, (3) paste NCAA HS Portal + UC A-G lists for the first Manteca school. Pass criteria: student F5Result.classificationSource=catalog, stamp banner cleared, unmatched courses list actionable via alias editor, completedTotal moves when a catalog category changes.",
+    priority: 41,
+    probe: {
+      // Flip to live by adding this sign-off file after the first import test passes.
+      implementation: ["lib/seed/districts/CATALOG_IMPORT_VERIFIED.md"],
     },
     agentQuestions: [
-      "Which schools need NCAA HS Portal + UC A-G paste imports first (CEEB codes verified)?",
-      "Is Agent 6 ToS clearance required before enabling automated scraping?",
+      "Confirm Manteca High (CEEB 051900) is the first school for the live paste test?",
+      "Who signs off that catalog-backed F5 figures match advisor expectations before Tracy imports?",
+      "Has `prisma migrate deploy` been run on the shared Supabase ttg schema for this environment?",
     ],
   },
   {
