@@ -45,4 +45,12 @@ describe("product roadmap", () => {
     expect(next!.promptForUser.toLowerCase()).toContain("begin testing");
     expect(next!.blockers.some((b) => /BEGIN TESTING/i.test(b))).toBe(true);
   });
+
+  it("keeps the committed build snapshot non-zero so production cannot show 0/N live", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const generated = require("../generated-snapshot.json");
+    const v01 = generated.phases.find((p: { id: string }) => p.id === "v0.1");
+    expect(v01.liveCount).toBeGreaterThan(0);
+    expect(v01.status).toBe("LIVE");
+  });
 });

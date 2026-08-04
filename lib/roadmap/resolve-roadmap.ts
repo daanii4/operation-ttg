@@ -11,6 +11,7 @@ import type {
   RoadmapPhaseStatus,
   RoadmapSource,
 } from "./types";
+import generatedSnapshot from "./generated-snapshot.json";
 
 type PhaseDefinition = {
   id: RoadmapPhaseId;
@@ -182,8 +183,11 @@ function buildPromptForUser(cap: RoadmapCapability, status: RoadmapItemStatus): 
   return `${cap.label} ${verb} on the product roadmap.${questions}`;
 }
 
-/** Full roadmap snapshot for UI and agents (recomputed on each call). */
-export function getProductRoadmapSnapshot(): ProductRoadmapSnapshot {
+/**
+ * Live probe-based snapshot. Prefer {@link getProductRoadmapSnapshot} in app code —
+ * that reads the build-time JSON on Vercel so serverless NFT omissions cannot zero out progress.
+ */
+export function computeProductRoadmapSnapshotFromProbes(): ProductRoadmapSnapshot {
   const resolvedCaps = ROADMAP_CAPABILITIES.map((cap) => ({
     cap,
     status: resolveCapabilityStatus(cap),
@@ -252,6 +256,25 @@ export function getProductRoadmapSnapshot(): ProductRoadmapSnapshot {
     next,
     summary,
   };
+}
+
+function readGeneratedSnapshot(): ProductRoadmapSnapshot | null {
+  const generated = generatedSnapshot as ProductRoadmapSnapshot;
+  if (!generated?.phases?.length) return null;
+  return generated;
+}
+
+/**
+ * Full roadmap snapshot for UI and agents.
+ * Production prefers the build-time snapshot so Vercel serverless cannot report 0/N live
+ * when probe target files were omitted from the function bundle.
+ */
+export function getProductRoadmapSnapshot(): ProductRoadmapSnapshot {
+  if (process.env.NODE_ENV === "production") {
+    const generated = readGeneratedSnapshot();
+    if (generated) return generated;
+  }
+  return computeProductRoadmapSnapshotFromProbes();
 }
 
 function getNextRoadmapFocusFromResolved(
